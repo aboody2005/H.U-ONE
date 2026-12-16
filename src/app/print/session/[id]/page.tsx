@@ -83,7 +83,7 @@ export default async function PrintSessionSheetPage({
             <img
               src={settings.logo_url || '/brand/hu-one-logo.svg'}
               alt={settings.team_name}
-              className="h-12 w-12 rounded-lg bg-white object-contain p-1"
+              className="h-12 w-12 rounded-full bg-white object-cover"
             />
             <div>
               <p className="text-lg font-bold">{settings.team_name_ar}</p>

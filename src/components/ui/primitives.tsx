@@ -435,7 +435,9 @@ export function ImageUploadField({
             alt={label}
             className={cn(
               'border border-slate-200 bg-slate-50 object-cover',
-              circular ? 'h-16 w-16 rounded-full' : 'h-20 w-28 rounded-lg object-contain p-1'
+              circular
+                ? 'qr-surface h-16 w-16 rounded-full bg-white object-cover'
+                : 'h-20 w-28 rounded-lg object-contain p-1'
             )}
           />
         )}

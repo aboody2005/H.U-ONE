@@ -127,7 +127,7 @@ function buildHeaderHtml(
   return `
     <div style="display:flex;align-items:center;justify-content:space-between;background:#12264F;color:#FFFFFF;padding:18px 24px;border-radius:10px;margin-bottom:18px;">
       <div style="display:flex;align-items:center;gap:14px;">
-        <img src="${logoSrc}" alt="logo" style="width:48px;height:48px;border-radius:10px;background:#FFFFFF;object-fit:contain;padding:3px;" />
+        <img src="${logoSrc}" alt="logo" style="width:48px;height:48px;border-radius:9999px;background:#FFFFFF;object-fit:cover;" />
         <div>
           <div style="font-size:18px;font-weight:700;line-height:1.25;">${escapeHtml(settings.team_name_ar)}</div>
           <div dir="ltr" style="font-size:12px;font-weight:600;color:#BFDBFE;letter-spacing:1px;text-align:${isAr ? 'right' : 'left'};">${escapeHtml(settings.team_name)}</div>
@@ -277,7 +277,7 @@ export async function downloadQrPosterPdf(
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;background:#12264F;color:#FFFFFF;padding:24px 28px;border-radius:14px;">
           <div style="display:flex;align-items:center;gap:16px;">
-            <img src="${logoSrc}" alt="logo" style="width:62px;height:62px;border-radius:12px;background:#FFFFFF;object-fit:contain;padding:4px;" />
+            <img src="${logoSrc}" alt="logo" style="width:62px;height:62px;border-radius:9999px;background:#FFFFFF;object-fit:cover;" />
             <div>
               <div style="font-size:24px;font-weight:700;">${escapeHtml(settings.team_name_ar)}</div>
               <div dir="ltr" style="font-size:14px;font-weight:600;color:#BFDBFE;letter-spacing:1.5px;text-align:${isAr ? 'right' : 'left'};">${escapeHtml(settings.team_name)}</div>

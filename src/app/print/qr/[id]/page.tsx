@@ -91,7 +91,7 @@ export default async function PrintQrPage({
             <img
               src={settings.logo_url || '/brand/hu-one-logo.svg'}
               alt={settings.team_name}
-              className="h-16 w-16 rounded-xl bg-white object-contain p-1"
+              className="h-16 w-16 rounded-full bg-white object-cover"
             />
             <div>
               <h2 className="text-2xl font-bold">{settings.team_name_ar}</h2>

@@ -54,7 +54,7 @@ const fetchTeamSettingsCached = unstable_cache(
     };
   },
   ['public-team-settings-v1'],
-  { revalidate: 120, tags: ['team-settings'] }
+  { revalidate: 15, tags: ['team-settings'] }
 );
 
 export const getTeamSettings = cache(async (): Promise<TeamSettings> => {

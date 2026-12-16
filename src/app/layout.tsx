@@ -13,17 +13,10 @@ import { getServerLocale } from '@/lib/i18n/server';
 import { getDirection } from '@/lib/i18n/config';
 import { getTeamSettings } from '@/lib/data/public';
 import { isValidSafeUrl } from '@/lib/utils';
+import { BrandingProvider } from '@/components/providers/BrandingProvider';
 import { LocaleProvider } from '@/components/providers/LocaleProvider';
 import { ThemeProvider, type Theme } from '@/components/providers/ThemeProvider';
 import { ToastProvider } from '@/components/providers/ToastProvider';
-
-function inferIconType(url: string | null | undefined): string {
-  const clean = (url || '').split('?')[0].toLowerCase();
-  if (clean.endsWith('.png')) return 'image/png';
-  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg';
-  if (clean.endsWith('.webp')) return 'image/webp';
-  return 'image/svg+xml';
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getTeamSettings();
@@ -59,14 +52,14 @@ export default async function RootLayout({
     ? new Date(settings.updated_at).getTime()
     : 0;
   const version = Number.isFinite(parsedVersion) && parsedVersion > 0 ? parsedVersion : 1;
-  // Serve via same-origin /api/favicon so Chrome/Edge/Safari/Firefox never block
-  // cross-origin favicons and always receive the latest uploaded team logo.
+
+  // Same-origin circular PNG favicon (works in Chrome, Edge, Safari, Firefox, iOS & Android)
   const faviconHref = hasCustomLogo
     ? `/api/favicon?v=${version}`
     : `/brand/hu-one-logo.svg?v=${version}`;
-  const faviconType = hasCustomLogo
-    ? inferIconType(settings.logo_url)
-    : 'image/svg+xml';
+  const appleFaviconHref = hasCustomLogo
+    ? `/api/favicon?size=180&v=${version}`
+    : `/brand/hu-one-logo.svg?v=${version}`;
 
   // Expose ONLY public Supabase values at runtime (never the service role key)
   // so hosts like Netlify that separate build/runtime scopes still hydrate cleanly.
@@ -106,17 +99,27 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <link rel="icon" href={faviconHref} type={faviconType} sizes="any" />
-        <link rel="shortcut icon" href={faviconHref} type={faviconType} />
-        <link rel="apple-touch-icon" href={faviconHref} />
+        <link rel="icon" href={faviconHref} sizes="any" />
+        <link rel="shortcut icon" href={faviconHref} />
+        <link rel="apple-touch-icon" href={appleFaviconHref} />
         <script dangerouslySetInnerHTML={{ __html: initScript }} />
       </head>
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased transition-colors duration-150 dark:bg-[#060f1f] dark:text-slate-100">
-        <ThemeProvider initialTheme={initialTheme}>
-          <LocaleProvider initialLocale={locale}>
-            <ToastProvider>{children}</ToastProvider>
-          </LocaleProvider>
-        </ThemeProvider>
+        <BrandingProvider
+          initial={{
+            logoUrl: hasCustomLogo ? settings.logo_url : null,
+            teamName: settings.team_name,
+            teamNameAr: settings.team_name_ar,
+            shortName: settings.short_name,
+            version,
+          }}
+        >
+          <ThemeProvider initialTheme={initialTheme}>
+            <LocaleProvider initialLocale={locale}>
+              <ToastProvider>{children}</ToastProvider>
+            </LocaleProvider>
+          </ThemeProvider>
+        </BrandingProvider>
       </body>
     </html>
   );

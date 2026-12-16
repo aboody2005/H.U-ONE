@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, Plus, Trash2 } from 'lucide-react';
+import { useBranding } from '@/components/providers/BrandingProvider';
 import { useLocale } from '@/components/providers/LocaleProvider';
 import { useToast } from '@/components/providers/ToastProvider';
 import { ImageUploadField, PageHeader } from '@/components/ui/primitives';
@@ -11,6 +12,7 @@ import type { TeamSettings } from '@/types/database';
 type TabKey = 'branding' | 'about' | 'homepage' | 'contact';
 
 export function SettingsClient({ initial }: { initial: TeamSettings }) {
+  const { updateBranding } = useBranding();
   const { dict } = useLocale();
   const toast = useToast();
   const router = useRouter();
@@ -66,25 +68,13 @@ export function SettingsClient({ initial }: { initial: TeamSettings }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || dict.common.errorGeneric);
 
-      // Remove and re-insert <link rel="icon"> elements so Chromium/Edge
-      // immediately repaint the tab favicon (mutating href alone is often cached).
-      if (typeof document !== 'undefined') {
-        const nextIcon = form.logo_url
-          ? `/api/favicon?v=${Date.now()}`
-          : `/brand/hu-one-logo.svg?v=${Date.now()}`;
-        document
-          .querySelectorAll(
-            'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'
-          )
-          .forEach((el) => el.remove());
-
-        for (const rel of ['icon', 'shortcut icon', 'apple-touch-icon']) {
-          const link = document.createElement('link');
-          link.rel = rel;
-          link.href = nextIcon;
-          document.head.appendChild(link);
-        }
-      }
+      // Immediately update the circular logo, brand name, and browser tab favicon everywhere
+      updateBranding({
+        logoUrl: form.logo_url,
+        teamName: form.team_name,
+        teamNameAr: form.team_name_ar,
+        shortName: form.short_name,
+      });
 
       toast.success(dict.common.savedSuccess);
       router.refresh();
@@ -135,6 +125,7 @@ export function SettingsClient({ initial }: { initial: TeamSettings }) {
               label={dict.settings.logo}
               hint={dict.settings.logoHint}
               bucket="team-assets"
+              circular
               accept="image/png,image/jpeg,image/webp,image/svg+xml"
               previewUrl={form.logo_url || '/brand/hu-one-logo.svg'}
               onUploaded={(res) => setForm({ ...form, logo_url: res.url })}

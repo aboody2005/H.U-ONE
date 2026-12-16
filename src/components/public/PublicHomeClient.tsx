@@ -273,11 +273,17 @@ export function PublicHomeClient({
             </div>
 
             <div className="flex justify-center lg:col-span-4 lg:justify-end">
-              <div className="flex h-52 w-52 items-center justify-center rounded-3xl border border-brand-400/25 bg-brand-900 p-6 shadow-2xl sm:h-64 sm:w-64">
+              <div
+                className={`flex h-52 w-52 items-center justify-center overflow-hidden rounded-full border-4 shadow-2xl ring-8 ring-brand-900/60 sm:h-64 sm:w-64 ${
+                  settings.logo_url
+                    ? 'qr-surface border-brand-400/35 bg-white'
+                    : 'border-brand-400/25 bg-brand-900'
+                }`}
+              >
                 <img
                   src={settings.logo_url || '/brand/hu-one-logo.svg'}
                   alt={settings.team_name}
-                  className="h-full w-full rounded-2xl object-contain"
+                  className="h-full w-full rounded-full object-cover"
                 />
               </div>
             </div>

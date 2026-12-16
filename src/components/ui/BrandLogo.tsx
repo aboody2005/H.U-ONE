@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { useBranding } from '@/components/providers/BrandingProvider';
 
 interface BrandLogoProps {
   logoUrl?: string | null;
@@ -22,37 +23,45 @@ const sizeMap = {
 
 export function BrandLogo({
   logoUrl,
-  teamName = 'H.U ONE',
-  teamNameAr = 'حدباء ون',
+  teamName,
+  teamNameAr,
   showText = true,
   size = 'md',
   inverted = false,
   className,
 }: BrandLogoProps) {
+  const branding = useBranding();
+  const resolvedLogo = logoUrl !== undefined ? logoUrl : branding.logoUrl;
+  const resolvedName = teamName || branding.teamName || 'H.U ONE';
+  const resolvedNameAr = teamNameAr || branding.teamNameAr || 'حدباء ون';
   const dims = sizeMap[size];
 
   return (
     <div className={cn('inline-flex items-center gap-3', className)}>
       <div
         className={cn(
-          'relative shrink-0 overflow-hidden rounded-xl border',
-          inverted
-            ? 'border-white/20 bg-white/10'
-            : 'border-slate-200 bg-brand-900',
+          'relative shrink-0 overflow-hidden rounded-full border',
+          resolvedLogo
+            ? inverted
+              ? 'qr-surface border-white/30 bg-white'
+              : 'qr-surface border-slate-200 bg-white'
+            : inverted
+              ? 'border-white/20 bg-white/10'
+              : 'border-slate-200 bg-brand-900',
           dims.box
         )}
       >
-        {logoUrl ? (
+        {resolvedLogo ? (
           <img
-            src={logoUrl}
-            alt={teamName}
-            className="qr-surface h-full w-full bg-white object-contain p-0.5"
+            src={resolvedLogo}
+            alt={resolvedName}
+            className="h-full w-full rounded-full object-cover"
           />
         ) : (
           <img
             src="/brand/hu-one-logo.svg"
-            alt={teamName}
-            className="h-full w-full object-cover"
+            alt={resolvedName}
+            className="h-full w-full rounded-full object-cover"
           />
         )}
       </div>
@@ -65,7 +74,7 @@ export function BrandLogo({
               inverted ? 'text-white' : 'text-brand-950 dark:text-white'
             )}
           >
-            {teamNameAr}
+            {resolvedNameAr}
           </span>
           <span
             dir="ltr"
@@ -75,7 +84,7 @@ export function BrandLogo({
               inverted ? 'text-brand-200' : 'text-brand-600 dark:text-brand-300'
             )}
           >
-            {teamName}
+            {resolvedName}
           </span>
         </div>
       )}
