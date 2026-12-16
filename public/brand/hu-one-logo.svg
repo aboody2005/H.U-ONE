@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="H.U ONE Logo">
+  <rect width="64" height="64" rx="14" fill="#12264F"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" stroke="#2563EB" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Architectural arch referencing Al-Hadba heritage & upward unity -->
+  <path d="M16 47V22.5C16 18.9101 18.9101 16 22.5 16H24.5V47H16Z" fill="#FFFFFF"/>
+  <path d="M16 30H35.5V36.5H16V30Z" fill="#60A5FA"/>
+  <path d="M29.5 23C29.5 19.134 32.634 16 36.5 16H38V47H29.5V23Z" fill="#FFFFFF"/>
+  <!-- Bold '1' pillar -->
+  <path d="M41.5 21.5L47.5 16H49.5V47H41.5V21.5Z" fill="#3B82F6"/>
+  <rect x="41.5" y="42.5" width="8" height="4.5" fill="#93C5FD"/>
+</svg>
