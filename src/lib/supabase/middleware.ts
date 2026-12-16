@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isSupabaseConfigured } from './env';
+import { getPublicSupabaseEnv, isSupabaseConfigured } from './env';
 
 const PROTECTED_PREFIXES = ['/dashboard', '/change-password', '/print'];
 const AUTH_ROUTES = ['/login'];
@@ -29,7 +29,10 @@ function tokenNeedsRefreshHint(request: NextRequest, bufferSeconds = 300): boole
     if (combined.startsWith('base64-')) {
       const rawB64 = combined.slice(7).replace(/-/g, '+').replace(/_/g, '/');
       const padded = rawB64 + '='.repeat((4 - (rawB64.length % 4)) % 4);
-      jsonStr = atob(padded);
+      const bin = atob(padded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      jsonStr = new TextDecoder().decode(bytes);
     } else if (combined.startsWith('%7B') || combined.startsWith('{')) {
       jsonStr = decodeURIComponent(combined);
     }
@@ -112,10 +115,8 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
+  const { url: supabaseUrl, anonKey: supabaseAnonKey } = getPublicSupabaseEnv();
+  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
       cookies: {
         getAll() {
           return request.cookies.getAll();

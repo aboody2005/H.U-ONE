@@ -11,7 +11,7 @@ export default function DashboardError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const { dict } = useLocale();
+  const { dict, locale } = useLocale();
 
   useEffect(() => {
     console.error('[dashboard error]', error);
@@ -25,8 +25,12 @@ export default function DashboardError({
       <h2 className="mt-4 text-lg font-bold text-slate-900">
         {dict.common.errorGeneric}
       </h2>
-      <p className="mt-2 text-xs text-slate-500">
-        {error.digest ? `Ref: ${error.digest}` : error.message}
+      <p className="mt-2 text-xs leading-relaxed text-slate-500">
+        {error.digest
+          ? locale === 'ar'
+            ? `Ref: ${error.digest} — تحقق من إعدادات متغيرات البيئة على الخادم في Netlify / Vercel ثم أعد النشر.`
+            : `Ref: ${error.digest} — Check your server environment variables in Netlify / Vercel and redeploy.`
+          : error.message}
       </p>
       <button type="button" onClick={reset} className="btn-primary mt-6">
         <RefreshCw className="h-4 w-4" />

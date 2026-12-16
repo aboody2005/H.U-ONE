@@ -5,6 +5,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { writeAuditLog } from '@/lib/audit';
 import { getClientIp } from '@/lib/utils';
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
 type AllowedBucket = 'team-assets' | 'announcements' | 'avatars';
 
 const BUCKET_RULES: Record<
@@ -17,7 +20,8 @@ const BUCKET_RULES: Record<
     isPublic: true,
   },
   announcements: {
-    maxBytes: 5 * 1024 * 1024,
+    // 4 MB cap stays safely under Vercel's 4.5 MB serverless request body limit
+    maxBytes: 4 * 1024 * 1024,
     mimes: ['image/png', 'image/jpeg', 'image/webp'],
     isPublic: true,
   },
@@ -78,7 +82,13 @@ export async function POST(request: Request) {
   const bucket = formData.get('bucket') as AllowedBucket | null;
   const targetUserId = (formData.get('targetUserId') as string | null)?.trim();
 
-  if (!(file instanceof File) || !bucket || !(bucket in BUCKET_RULES)) {
+  if (
+    !file ||
+    typeof file === 'string' ||
+    typeof file.arrayBuffer !== 'function' ||
+    !bucket ||
+    !(bucket in BUCKET_RULES)
+  ) {
     return NextResponse.json({ error: 'Invalid file or bucket' }, { status: 400 });
   }
 
@@ -103,7 +113,16 @@ export async function POST(request: Request) {
   }
 
   const rule = BUCKET_RULES[bucket];
-  if (!rule.mimes.includes(file.type)) {
+  let normalizedMime = (file.type || '').toLowerCase().trim();
+  if (normalizedMime === 'image/jpg') normalizedMime = 'image/jpeg';
+  if (!normalizedMime && 'name' in file && typeof file.name === 'string') {
+    const lowerName = file.name.toLowerCase();
+    if (lowerName.endsWith('.png')) normalizedMime = 'image/png';
+    else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) normalizedMime = 'image/jpeg';
+    else if (lowerName.endsWith('.webp')) normalizedMime = 'image/webp';
+    else if (lowerName.endsWith('.svg')) normalizedMime = 'image/svg+xml';
+  }
+  if (!rule.mimes.includes(normalizedMime)) {
     return NextResponse.json(
       { error: `Unsupported file type. Allowed: ${rule.mimes.join(', ')}` },
       { status: 400 }
@@ -118,30 +137,44 @@ export async function POST(request: Request) {
 
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
-  if (!matchesMagicBytes(buffer, file.type)) {
+  if (!matchesMagicBytes(buffer, normalizedMime)) {
     return NextResponse.json(
       { error: 'File contents do not match the declared image format.' },
       { status: 400 }
     );
   }
 
-  const ext = MIME_TO_EXT[file.type];
+  const ext = MIME_TO_EXT[normalizedMime];
   const uniqueName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${ext}`;
   const folder =
     bucket === 'avatars' ? targetUserId || ctx.profile.id : 'uploads';
   const storagePath = `${folder}/${uniqueName}`;
 
-  const admin = createAdminClient();
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch (err) {
+    console.error('[upload] Admin client misconfigured:', err);
+    return NextResponse.json(
+      { error: 'Server storage is not configured (missing SUPABASE_SERVICE_ROLE_KEY).' },
+      { status: 500 }
+    );
+  }
+
   const { error: uploadError } = await admin.storage
     .from(bucket)
     .upload(storagePath, buffer, {
-      contentType: file.type,
+      contentType: normalizedMime,
       cacheControl: '3600',
       upsert: false,
     });
 
   if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    console.error('[upload] Supabase storage error:', uploadError);
+    return NextResponse.json(
+      { error: uploadError.message || 'Storage upload failed.' },
+      { status: 500 }
+    );
   }
 
   await writeAuditLog({

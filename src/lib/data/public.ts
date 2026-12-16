@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
-import { isSupabaseConfigured } from '@/lib/supabase/env';
+import { getPublicSupabaseEnv, isSupabaseConfigured } from '@/lib/supabase/env';
 import { DEFAULT_TEAM_SETTINGS } from '@/lib/utils';
 import type { Activity, Announcement, TeamSettings } from '@/types/database';
 
@@ -9,11 +9,10 @@ let publicAnonClient: SupabaseClient | null = null;
 
 function getPublicAnonClient(): SupabaseClient {
   if (!publicAnonClient) {
-    publicAnonClient = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } }
-    );
+    const { url, anonKey } = getPublicSupabaseEnv();
+    publicAnonClient = createSupabaseClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
   }
   return publicAnonClient;
 }

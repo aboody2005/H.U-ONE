@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
@@ -11,7 +12,7 @@ import './globals.css';
 import { getServerLocale } from '@/lib/i18n/server';
 import { getDirection } from '@/lib/i18n/config';
 import { LocaleProvider } from '@/components/providers/LocaleProvider';
-import { ThemeProvider } from '@/components/providers/ThemeProvider';
+import { ThemeProvider, type Theme } from '@/components/providers/ThemeProvider';
 import { ToastProvider } from '@/components/providers/ToastProvider';
 
 export const metadata: Metadata = {
@@ -31,34 +32,54 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await getServerLocale();
+  const [locale, cookieStore] = await Promise.all([getServerLocale(), cookies()]);
   const dir = getDirection(locale);
+  const themeCookie = cookieStore.get('hu_one_theme')?.value;
+  const initialTheme: Theme | null =
+    themeCookie === 'dark' || themeCookie === 'light' ? themeCookie : null;
 
-  const themeInitScript = `
+  // Expose ONLY public Supabase values at runtime (never the service role key)
+  // so hosts like Netlify that separate build/runtime scopes still hydrate cleanly.
+  const runtimePublicEnv = JSON.stringify({
+    url: process.env['NEXT_PUBLIC_SUPABASE_URL']?.trim() || '',
+    anonKey: process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY']?.trim() || '',
+  }).replace(/</g, '\\u003c');
+
+  const initScript = `
     (function() {
       try {
-        var saved = localStorage.getItem('hu_one_theme');
-        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        window.__HU_ONE_ENV__ = ${runtimePublicEnv};
+        var root = document.documentElement;
         var isPrint = window.location && window.location.pathname.indexOf('/print/') === 0;
-        var isDark = !isPrint && (saved === 'dark' || (!saved && prefersDark));
-        if (isDark) {
-          document.documentElement.classList.add('dark');
-          document.documentElement.style.colorScheme = 'dark';
-        } else {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.style.colorScheme = 'light';
+        if (isPrint) {
+          root.classList.add('print-light');
+          root.classList.remove('dark');
+          root.style.colorScheme = 'light';
+          return;
         }
+        var cookieMatch = document.cookie.match(/(?:^|;\\s*)hu_one_theme=(dark|light)/);
+        var saved = (cookieMatch && cookieMatch[1]) || localStorage.getItem('hu_one_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = saved === 'dark' || (!saved && prefersDark);
+        root.classList.toggle('dark', isDark);
+        root.style.colorScheme = isDark ? 'dark' : 'light';
       } catch (e) {}
     })();
   `;
 
   return (
-    <html lang={locale} dir={dir} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={dir}
+      className={initialTheme === 'dark' ? 'dark' : undefined}
+      style={initialTheme ? { colorScheme: initialTheme } : undefined}
+      suppressHydrationWarning
+    >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: initScript }} />
       </head>
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased transition-colors duration-150 dark:bg-[#060f1f] dark:text-slate-100">
-        <ThemeProvider>
+        <ThemeProvider initialTheme={initialTheme}>
           <LocaleProvider initialLocale={locale}>
             <ToastProvider>{children}</ToastProvider>
           </LocaleProvider>

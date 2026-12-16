@@ -367,7 +367,7 @@ export function ImageUploadField({
   targetUserId?: string;
   circular?: boolean;
 }) {
-  const { dict } = useLocale();
+  const { dict, locale } = useLocale();
   const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -376,6 +376,18 @@ export function ImageUploadField({
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
+
+    const maxMb = bucket === 'team-assets' ? 2 : bucket === 'avatars' ? 3 : 4;
+    if (file.size > maxMb * 1024 * 1024) {
+      setError(
+        locale === 'ar'
+          ? `حجم الملف يتجاوز الحد المسموح (${maxMb} MB).`
+          : `File exceeds the maximum allowed size (${maxMb} MB).`
+      );
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
     setUploading(true);
     try {
       const formData = new FormData();
@@ -384,11 +396,27 @@ export function ImageUploadField({
       if (targetUserId) formData.append('targetUserId', targetUserId);
 
       const res = await fetch('/api/upload', { method: 'POST', body: formData });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || dict.common.errorGeneric);
+      const rawText = await res.text();
+      let data: { error?: string; url?: string; path?: string; signedUrl?: string } = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        // Non-JSON response (e.g. Vercel 413 payload too large or 500 page)
       }
-      onUploaded(data);
+
+      if (!res.ok || !data.url || !data.path) {
+        if (res.status === 413) {
+          throw new Error(
+            locale === 'ar'
+              ? `حجم الصورة كبير جداً. الحد الأقصى هو ${maxMb} MB.`
+              : `Image is too large. Maximum size is ${maxMb} MB.`
+          );
+        }
+        throw new Error(
+          data.error || `${dict.common.errorGeneric} (HTTP ${res.status})`
+        );
+      }
+      onUploaded({ url: data.url, path: data.path, signedUrl: data.signedUrl });
     } catch (err) {
       setError(err instanceof Error ? err.message : dict.common.errorGeneric);
     } finally {

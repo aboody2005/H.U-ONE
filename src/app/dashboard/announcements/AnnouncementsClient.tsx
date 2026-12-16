@@ -146,11 +146,14 @@ export function AnnouncementsClient({
           published_at: !a.is_published && !a.published_at ? new Date().toISOString() : undefined,
         }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || dict.common.errorGeneric);
+      }
       toast.success(dict.common.savedSuccess);
       load();
-    } catch {
-      toast.error(dict.common.errorGeneric);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : dict.common.errorGeneric);
     }
   };
 
@@ -161,12 +164,15 @@ export function AnnouncementsClient({
       const res = await fetch(`/api/announcements/${deleteTarget.id}`, {
         method: 'DELETE',
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || dict.common.errorGeneric);
+      }
       toast.success(dict.common.savedSuccess);
       setDeleteTarget(null);
       load();
-    } catch {
-      toast.error(dict.common.errorGeneric);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : dict.common.errorGeneric);
     } finally {
       setSaving(false);
     }
@@ -331,7 +337,7 @@ export function AnnouncementsClient({
         <form onSubmit={handleSubmit} className="space-y-4">
           <ImageUploadField
             label={dict.announcements.image}
-            hint="PNG, JPG, WEBP — max 5 MB"
+            hint="PNG, JPG, WEBP — max 4 MB"
             bucket="announcements"
             previewUrl={form.image_url}
             onUploaded={(res) => setForm({ ...form, image_url: res.url })}

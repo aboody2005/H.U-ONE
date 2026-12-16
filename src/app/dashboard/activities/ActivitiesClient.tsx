@@ -160,12 +160,15 @@ export function ActivitiesClient({
       const res = await fetch(`/api/activities/${deleteTarget.id}`, {
         method: 'DELETE',
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || dict.common.errorGeneric);
+      }
       toast.success(dict.common.savedSuccess);
       setDeleteTarget(null);
       load();
-    } catch {
-      toast.error(dict.common.errorGeneric);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : dict.common.errorGeneric);
     } finally {
       setSaving(false);
     }

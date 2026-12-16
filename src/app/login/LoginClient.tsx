@@ -45,7 +45,9 @@ export function LoginClient({
     !isConfigured || initialError === 'not_configured'
       ? dict.auth.notConfiguredError
       : initialError === 'auth_callback_failed'
-        ? dict.common.errorGeneric
+        ? dir === 'rtl'
+          ? 'انتهت صلاحية رابط التحقق أو أن رابط العودة (/auth/callback) غير مضاف في إعدادات Supabase.'
+          : 'Verification link expired or /auth/callback is missing from Supabase Redirect URLs.'
         : null
   );
 
@@ -82,8 +84,18 @@ export function LoginClient({
       // Full navigation ensures fresh server middleware & cookies for attendance redirects
       router.push(safeNext);
       router.refresh();
-    } catch {
-      setError(dict.common.errorGeneric);
+    } catch (err) {
+      console.error('[login]', err);
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('NEXT_PUBLIC_SUPABASE')) {
+        setError(
+          dir === 'rtl'
+            ? 'يرجى التأكد من إضافة متغيرات NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY في إعدادات Netlify / Vercel (مع تفعيل Builds و Runtime) ثم إعادة النشر.'
+            : 'Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Netlify / Vercel (Builds & Runtime scopes) and redeploy.'
+        );
+      } else {
+        setError(msg || dict.common.errorGeneric);
+      }
       setLoading(false);
     }
   };

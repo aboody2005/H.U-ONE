@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 import { getAuthContext, hasPermission } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getTeamSettings } from '@/lib/data/public';
