@@ -11,21 +11,50 @@ import '@fontsource/inter/latin-700.css';
 import './globals.css';
 import { getServerLocale } from '@/lib/i18n/server';
 import { getDirection } from '@/lib/i18n/config';
+import { getTeamSettings } from '@/lib/data/public';
+import { isValidSafeUrl } from '@/lib/utils';
 import { LocaleProvider } from '@/components/providers/LocaleProvider';
 import { ThemeProvider, type Theme } from '@/components/providers/ThemeProvider';
 import { ToastProvider } from '@/components/providers/ToastProvider';
 
-export const metadata: Metadata = {
-  title: {
-    default: 'حدباء ون | H.U ONE – Team Management System',
-    template: '%s | H.U ONE – حدباء ون',
-  },
-  description:
-    'الموقع الرسمي ونظام إدارة الفريق لفريق حدباء ون (H.U ONE) – إدارة الأعضاء، حضور QR، الإعلانات، والتقارير.',
-  icons: {
-    icon: '/brand/hu-one-logo.svg',
-  },
-};
+function inferIconType(url: string): string | undefined {
+  const clean = url.split('?')[0].toLowerCase();
+  if (clean.endsWith('.svg')) return 'image/svg+xml';
+  if (clean.endsWith('.png')) return 'image/png';
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg';
+  if (clean.endsWith('.webp')) return 'image/webp';
+  return undefined;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getTeamSettings();
+  const baseIcon = isValidSafeUrl(settings.logo_url)
+    ? settings.logo_url!
+    : '/brand/hu-one-logo.svg';
+  const version = settings.updated_at ? new Date(settings.updated_at).getTime() : 0;
+  const iconUrl =
+    version > 0 ? `${baseIcon}${baseIcon.includes('?') ? '&' : '?'}v=${version}` : baseIcon;
+  const iconType = inferIconType(baseIcon);
+  const iconEntry = iconType ? { url: iconUrl, type: iconType } : { url: iconUrl };
+
+  const titleDefault = `${settings.team_name_ar} | ${settings.team_name} – Team Management System`;
+  const titleTemplate = `%s | ${settings.short_name} – ${settings.team_name_ar}`;
+
+  return {
+    title: {
+      default: titleDefault,
+      template: titleTemplate,
+    },
+    description:
+      settings.description_ar ||
+      'الموقع الرسمي ونظام إدارة الفريق لفريق حدباء ون (H.U ONE) – إدارة الأعضاء، حضور QR، الإعلانات، والتقارير.',
+    icons: {
+      icon: [iconEntry],
+      shortcut: [iconEntry],
+      apple: [iconEntry],
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

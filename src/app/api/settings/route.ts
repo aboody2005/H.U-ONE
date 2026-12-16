@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { getAuthContext } from '@/lib/auth/session';
 import { getTeamSettings } from '@/lib/data/public';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -66,5 +66,6 @@ export async function PATCH(request: Request) {
   });
 
   revalidateTag('team-settings');
+  revalidatePath('/', 'layout');
   return NextResponse.json({ settings: data });
 }

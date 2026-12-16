@@ -65,6 +65,19 @@ export function SettingsClient({ initial }: { initial: TeamSettings }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || dict.common.errorGeneric);
+
+      // Immediately refresh the browser tab favicon without waiting for a hard reload
+      if (typeof document !== 'undefined') {
+        const nextIcon = `${form.logo_url || '/brand/hu-one-logo.svg'}?v=${Date.now()}`;
+        const links = document.querySelectorAll<HTMLLinkElement>(
+          'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'
+        );
+        links.forEach((link) => {
+          link.href = nextIcon;
+          link.removeAttribute('type');
+        });
+      }
+
       toast.success(dict.common.savedSuccess);
       router.refresh();
     } catch (err) {
