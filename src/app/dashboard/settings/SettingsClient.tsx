@@ -66,16 +66,24 @@ export function SettingsClient({ initial }: { initial: TeamSettings }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || dict.common.errorGeneric);
 
-      // Immediately refresh the browser tab favicon without waiting for a hard reload
+      // Remove and re-insert <link rel="icon"> elements so Chromium/Edge
+      // immediately repaint the tab favicon (mutating href alone is often cached).
       if (typeof document !== 'undefined') {
-        const nextIcon = `${form.logo_url || '/brand/hu-one-logo.svg'}?v=${Date.now()}`;
-        const links = document.querySelectorAll<HTMLLinkElement>(
-          'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'
-        );
-        links.forEach((link) => {
+        const nextIcon = form.logo_url
+          ? `/api/favicon?v=${Date.now()}`
+          : `/brand/hu-one-logo.svg?v=${Date.now()}`;
+        document
+          .querySelectorAll(
+            'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'
+          )
+          .forEach((el) => el.remove());
+
+        for (const rel of ['icon', 'shortcut icon', 'apple-touch-icon']) {
+          const link = document.createElement('link');
+          link.rel = rel;
           link.href = nextIcon;
-          link.removeAttribute('type');
-        });
+          document.head.appendChild(link);
+        }
       }
 
       toast.success(dict.common.savedSuccess);

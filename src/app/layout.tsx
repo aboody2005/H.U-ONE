@@ -17,42 +17,25 @@ import { LocaleProvider } from '@/components/providers/LocaleProvider';
 import { ThemeProvider, type Theme } from '@/components/providers/ThemeProvider';
 import { ToastProvider } from '@/components/providers/ToastProvider';
 
-function inferIconType(url: string): string | undefined {
-  const clean = url.split('?')[0].toLowerCase();
-  if (clean.endsWith('.svg')) return 'image/svg+xml';
+function inferIconType(url: string | null | undefined): string {
+  const clean = (url || '').split('?')[0].toLowerCase();
   if (clean.endsWith('.png')) return 'image/png';
   if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg';
   if (clean.endsWith('.webp')) return 'image/webp';
-  return undefined;
+  return 'image/svg+xml';
 }
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getTeamSettings();
-  const baseIcon = isValidSafeUrl(settings.logo_url)
-    ? settings.logo_url!
-    : '/brand/hu-one-logo.svg';
-  const version = settings.updated_at ? new Date(settings.updated_at).getTime() : 0;
-  const iconUrl =
-    version > 0 ? `${baseIcon}${baseIcon.includes('?') ? '&' : '?'}v=${version}` : baseIcon;
-  const iconType = inferIconType(baseIcon);
-  const iconEntry = iconType ? { url: iconUrl, type: iconType } : { url: iconUrl };
-
-  const titleDefault = `${settings.team_name_ar} | ${settings.team_name} – Team Management System`;
-  const titleTemplate = `%s | ${settings.short_name} – ${settings.team_name_ar}`;
 
   return {
     title: {
-      default: titleDefault,
-      template: titleTemplate,
+      default: `${settings.team_name_ar} | ${settings.team_name} – Team Management System`,
+      template: `%s | ${settings.short_name} – ${settings.team_name_ar}`,
     },
     description:
       settings.description_ar ||
       'الموقع الرسمي ونظام إدارة الفريق لفريق حدباء ون (H.U ONE) – إدارة الأعضاء، حضور QR، الإعلانات، والتقارير.',
-    icons: {
-      icon: [iconEntry],
-      shortcut: [iconEntry],
-      apple: [iconEntry],
-    },
   };
 }
 
@@ -61,11 +44,29 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, cookieStore] = await Promise.all([getServerLocale(), cookies()]);
+  const [locale, cookieStore, settings] = await Promise.all([
+    getServerLocale(),
+    cookies(),
+    getTeamSettings(),
+  ]);
   const dir = getDirection(locale);
   const themeCookie = cookieStore.get('hu_one_theme')?.value;
   const initialTheme: Theme | null =
     themeCookie === 'dark' || themeCookie === 'light' ? themeCookie : null;
+
+  const hasCustomLogo = isValidSafeUrl(settings.logo_url);
+  const parsedVersion = settings.updated_at
+    ? new Date(settings.updated_at).getTime()
+    : 0;
+  const version = Number.isFinite(parsedVersion) && parsedVersion > 0 ? parsedVersion : 1;
+  // Serve via same-origin /api/favicon so Chrome/Edge/Safari/Firefox never block
+  // cross-origin favicons and always receive the latest uploaded team logo.
+  const faviconHref = hasCustomLogo
+    ? `/api/favicon?v=${version}`
+    : `/brand/hu-one-logo.svg?v=${version}`;
+  const faviconType = hasCustomLogo
+    ? inferIconType(settings.logo_url)
+    : 'image/svg+xml';
 
   // Expose ONLY public Supabase values at runtime (never the service role key)
   // so hosts like Netlify that separate build/runtime scopes still hydrate cleanly.
@@ -105,6 +106,9 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <link rel="icon" href={faviconHref} type={faviconType} sizes="any" />
+        <link rel="shortcut icon" href={faviconHref} type={faviconType} />
+        <link rel="apple-touch-icon" href={faviconHref} />
         <script dangerouslySetInnerHTML={{ __html: initScript }} />
       </head>
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased transition-colors duration-150 dark:bg-[#060f1f] dark:text-slate-100">
